@@ -10,10 +10,11 @@ import PackageDescription
 //
 // Users who want turnkey adapters for the two highest-friction protocols
 // (code-block styling/highlighting, LaTeX rendering) can additionally
-// depend on the `MarkdownEngineCodeBlocks` and/or `MarkdownEngineLatex`
-// products, which ship pre-built bridges backed by a bundled highlight.js
-// and SwiftMath respectively. Both products are opt-in: the core
-// `MarkdownEngine` library stays free of them at link time.
+// depend on the `MarkdownEngineCodeBlocks` and/or `MarkdownEngineLatex` /
+// `MarkdownEngineRaTeX` products, which ship pre-built bridges backed by a
+// bundled highlight.js, SwiftMath and RaTeX (a KaTeX-compatible engine in
+// Rust, shipped as a prebuilt XCFramework) respectively. All are opt-in: the
+// core `MarkdownEngine` library stays free of them at link time.
 let package = Package(
     name: "MarkdownEngine",
     platforms: [.macOS(.v14)],
@@ -21,9 +22,12 @@ let package = Package(
         .library(name: "MarkdownEngine", targets: ["MarkdownEngine"]),
         .library(name: "MarkdownEngineCodeBlocks", targets: ["MarkdownEngineCodeBlocks"]),
         .library(name: "MarkdownEngineLatex", targets: ["MarkdownEngineLatex"]),
+        .library(name: "MarkdownEngineRaTeX", targets: ["MarkdownEngineRaTeX"]),
     ],
     dependencies: [
         .package(url: "https://github.com/mgriebling/SwiftMath", from: "1.7.0"),
+        // 0.x: pinned exactly, its Swift API may still change between releases.
+        .package(url: "https://github.com/erweixin/RaTeX", exact: "0.1.16"),
     ],
     targets: [
         .target(
@@ -44,6 +48,13 @@ let package = Package(
                 .product(name: "SwiftMath", package: "SwiftMath"),
             ]
         ),
+        .target(
+            name: "MarkdownEngineRaTeX",
+            dependencies: [
+                "MarkdownEngine",
+                .product(name: "RaTeX", package: "RaTeX"),
+            ]
+        ),
         .testTarget(
             name: "MarkdownEngineTests",
             dependencies: ["MarkdownEngine"]
@@ -59,6 +70,10 @@ let package = Package(
                 "MarkdownEngineLatex",
                 .product(name: "SwiftMath", package: "SwiftMath"),
             ]
-        )
+        ),
+        .testTarget(
+            name: "MarkdownEngineRaTeXTests",
+            dependencies: ["MarkdownEngine", "MarkdownEngineRaTeX"]
+        ),
     ]
 )
